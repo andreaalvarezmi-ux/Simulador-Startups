@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Andragógico de Decisiones — ADEX Instituto</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            adex: {
+              dark: '#002D6B',
+              navy: '#00449E',
+              blue: '#0072CE',
+              light: '#EBF4FF',
+              green: '#00C48C',
+              greenDark: '#009E71',
+              surface: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos personalizados para sliders táctiles y transiciones suaves */
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #00449E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 68, 158, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #0072CE;
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #00449E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 68, 158, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tab-active {
+      background-color: #00449E;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 68, 158, 0.25);
+    }
+
+    .tab-inactive {
+      background-color: #FFFFFF;
+      color: #334155;
+      border: 1px solid #E2E8F0;
+    }
+
+    .tab-inactive:hover {
+      background-color: #F1F5F9;
+      color: #00449E;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.75; }
+    }
+
+    .shock-badge {
+      animation: pulseSoft 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Toast / Mensaje de notificación sin usar alert() -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+      <span class="w-2.5 h-2.5 rounded-full bg-adex-green"></span>
+      <p id="toastMessage" class="text-sm font-medium">Acción completada</p>
+    </div>
+  </div>
+
+  <!-- Header Institucional ADEX -->
+  <header class="bg-gradient-to-r from-adex-dark via-adex-navy to-adex-blue text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Marca e identidad -->
+        <div class="flex items-center gap-3.5">
+          <div class="bg-white text-adex-navy font-extrabold tracking-tight px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-2 shrink-0">
+            <span class="text-xl sm:text-2xl leading-none">ADEX</span>
+            <span class="h-5 w-0.5 bg-adex-blue/40"></span>
+            <span class="text-[11px] sm:text-xs font-bold tracking-widest text-adex-blue uppercase">Instituto</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full text-blue-100">
+                Sesión 13 · Aula Invertida
+              </span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider bg-adex-green/20 text-emerald-200 border border-adex-green/40 px-2.5 py-0.5 rounded-full">
+                Laboratorio Activo
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-2xl font-bold tracking-tight mt-1 leading-snug">
+              Simulador Andragógico de Decisiones
+            </h1>
+          </div>
+        </div>
+
+        <!-- Botón discreto Guía Docente -->
+        <div class="flex items-center gap-2.5 self-start md:self-center">
+          <button
+            id="btnToggleGuide"
+            type="button"
+            onclick="toggleTeacherGuide()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/25 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-adex-green" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span>Guía Docente (Aula Invertida)</span>
+            <svg id="guideChevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel colapsable: Guía Docente para proyección y Ficha de Buenas Prácticas -->
+      <div id="teacherGuidePanel" class="hidden mt-5 pt-5 border-t border-white/20">
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-5 border border-white/15">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-adex-green"></span>
+                Ruta Metodológica Andragógica — Sesión 13 (Knowles &amp; Aula Invertida)
+              </h2>
+              <p class="text-xs text-blue-100 mt-0.5">
+                Estructura diseñada para trasladar la teoría fuera del aula y destinar el 65 % del tiempo en vivo a toma de decisiones con consecuencias.
+              </p>
+            </div>
+            <span class="text-xs font-medium bg-adex-dark/60 text-blue-100 px-3 py-1.5 rounded-lg border border-white/10 self-start">
+              Evidencia Ficha Buenas Prácticas 2026-III
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- Momento 1 -->
+            <div class="bg-white text-slate-800 rounded-xl p-3.5 shadow-sm">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-adex-navy">1. Antes de clase</span>
+                <span class="text-[11px] font-semibold bg-blue-50 text-adex-blue px-2 py-0.5 rounded-md">15 min</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>Micro-recurso + Verificación:</strong> Infografía de 1 página (Unit Economics o Estructura de Plan Exportador) y quiz previo de 3 preguntas en el aula virtual.
+              </p>
+            </div>
+
+            <!-- Momento 2 -->
+            <div class="bg-white text-slate-800 rounded-xl p-3.5 shadow-sm">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-adex-navy">2. Inicio en vivo</span>
+                <span class="text-[11px] font-semibold bg-blue-50 text-adex-blue px-2 py-0.5 rounded-md">10 min</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>Calibración colectiva:</strong> Proyección anónima del error más repetido del quiz (ej. CAC &gt; LTV o costos ocultos en CIF) y asignación de roles «ancla».
+              </p>
+            </div>
+
+            <!-- Momento 3 -->
+            <div class="bg-white text-slate-800 rounded-xl p-3.5 shadow-sm border-2 border-adex-green">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-adex-greenDark">3. Desarrollo activo</span>
+                <span class="text-[11px] font-semibold bg-emerald-50 text-adex-greenDark px-2 py-0.5 rounded-md">65 % tiempo</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>Simulación y Shocks en vivo:</strong> Los equipos modelan sus cifras reales y enfrentan contingencias súbitas para defender su pitch (90s) o cotización.
+              </p>
+            </div>
+
+            <!-- Momento 4 -->
+            <div class="bg-white text-slate-800 rounded-xl p-3.5 shadow-sm">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-adex-navy">4. Cierre y síntesis</span>
+                <span class="text-[11px] font-semibold bg-blue-50 text-adex-blue px-2 py-0.5 rounded-md">10 min</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>Auditoría entre pares + Minuta:</strong> Revisión cruzada de supuestos frágiles y exportación de la minuta de ajuste estratégico del equipo.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación Principal de Pestañas (Cursos Sesión 13) -->
+  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3" role="tablist" aria-label="Seleccionar curso">
+      <button
+        id="tabStartup"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        onclick="switchTab('startup')"
+        class="tab-active flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer"
+      >
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider opacity-80 block">Modalidad Virtual e Híbrida</span>
+            <span class="text-sm sm:text-base font-bold">Startup y Nuevos Negocios (Unit Economics &amp; Pitch)</span>
+          </div>
+        </div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-black/15 hidden sm:inline-block">Curso 1</span>
+      </button>
+
+      <button
+        id="tabIntl"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        onclick="switchTab('intl')"
+        class="tab-inactive flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer"
+      >
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-adex-light text-adex-navy flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-adex-blue block">Modalidad 100% Presencial</span>
+            <span class="text-sm sm:text-base font-bold">Internacionalización de Empresas (Cotizador &amp; Incoterms)</span>
+          </div>
+        </div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hidden sm:inline-block">Curso 2</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 1: STARTUP Y NUEVOS NEGOCIOS (UNIT ECONOMICS & PITCH)       -->
+    <!-- =================================================================== -->
+    <section id="panelStartup" class="space-y-6">
+      <!-- Barra superior de Identificación y Escenarios Ácidos -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="stName" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                Nombre del Proyecto / Startup
+              </label>
+              <input
+                id="stName"
+                type="text"
+                value="TrackSea Logística Smart"
+                placeholder="Ej. ChocoAndes Export o TrackSea"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue focus:border-adex-blue"
+              />
+            </div>
+            <div>
+              <label for="stCurrency" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                Moneda de Evaluación
+              </label>
+              <select
+                id="stCurrency"
+                onchange="updateStartupCalc()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              >
+                <option value="S/">Soles (S/)</option>
+                <option value="USD">Dólares (USD)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Estado de escenario activo -->
+          <div class="flex items-center gap-2 self-start lg:self-end">
+            <span id="stScenarioBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-adex-navy border border-blue-200">
+              <span class="w-2 h-2 rounded-full bg-adex-blue"></span>
+              Escenario Base Activo
+            </span>
+          </div>
+        </div>
+
+        <!-- Botonera de Escenarios Ácidos en Vivo -->
+        <div class="pt-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              Escenario Ácido en Vivo (Prueba del Inversionista durante el Pitch)
+            </span>
+            <span class="text-xs text-slate-400">Simula una objeción real en 1 clic</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              onclick="applyStartupShock('cac2x')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>🔥 CAC x2 (Saturación pauta)</span>
+            </button>
+            <button
+              type="button"
+              onclick="applyStartupShock('cost25')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>📦 Insumos +25% (Inflación)</span>
+            </button>
+            <button
+              type="button"
+              onclick="applyStartupShock('conv30')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>📉 Conversión -30% (Ventas)</span>
+            </button>
+            <button
+              type="button"
+              onclick="resetStartupBase()"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>↺ Restaurar escenario base</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid Principal: Controles a la izquierda, KPIs y Minuta a la derecha -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Columna Controles (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-adex-navy">Variables del Modelo de Negocio</h2>
+            <button
+              type="button"
+              onclick="saveStartupBase()"
+              class="text-xs font-semibold text-adex-blue hover:text-adex-navy underline cursor-pointer"
+              title="Guarda los valores actuales como tu nuevo escenario base"
+            >
+              Fijar como base
+            </button>
+          </div>
+
+          <!-- Control 1: Precio / Ticket promedio -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stPriceInput" class="text-xs font-semibold text-slate-700">Precio / Ticket promedio</label>
+              <div class="flex items-center gap-1">
+                <span class="st-curr text-xs font-bold text-slate-400">S/</span>
+                <input id="stPriceInput" type="number" min="1" max="5000" step="1" value="180" oninput="syncStartup('Price', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-adex-navy border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="stPriceRange" type="range" min="10" max="2000" step="5" value="180" oninput="syncStartup('Price', this.value)" />
+          </div>
+
+          <!-- Control 2: Costo variable unitario -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stVarCostInput" class="text-xs font-semibold text-slate-700">Costo variable unitario</label>
+              <div class="flex items-center gap-1">
+                <span class="st-curr text-xs font-bold text-slate-400">S/</span>
+                <input id="stVarCostInput" type="number" min="0" max="4000" step="1" value="65" oninput="syncStartup('VarCost', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="stVarCostRange" type="range" min="0" max="1500" step="5" value="65" oninput="syncStartup('VarCost', this.value)" />
+          </div>
+
+          <!-- Control 3: CAC -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stCacInput" class="text-xs font-semibold text-slate-700">Costo Adquisición Cliente (CAC)</label>
+              <div class="flex items-center gap-1">
+                <span class="st-curr text-xs font-bold text-slate-400">S/</span>
+                <input id="stCacInput" type="number" min="0" max="3000" step="1" value="90" oninput="syncStartup('Cac', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="stCacRange" type="range" min="0" max="1000" step="5" value="90" oninput="syncStartup('Cac', this.value)" />
+          </div>
+
+          <!-- Control 4: Retención en meses (para LTV) -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stRetentionInput" class="text-xs font-semibold text-slate-700">Retención / Recurrencia estimada (meses)</label>
+              <div class="flex items-center gap-1">
+                <input id="stRetentionInput" type="number" min="1" max="36" step="1" value="4" oninput="syncStartup('Retention', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+                <span class="text-xs font-medium text-slate-500">meses</span>
+              </div>
+            </div>
+            <input id="stRetentionRange" type="range" min="1" max="24" step="1" value="4" oninput="syncStartup('Retention', this.value)" />
+          </div>
+
+          <!-- Control 5: Gastos fijos mensuales -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stFixedInput" class="text-xs font-semibold text-slate-700">Gastos fijos mensuales (equipo, nube, local)</label>
+              <div class="flex items-center gap-1">
+                <span class="st-curr text-xs font-bold text-slate-400">S/</span>
+                <input id="stFixedInput" type="number" min="0" max="100000" step="100" value="6500" oninput="syncStartup('Fixed', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="stFixedRange" type="range" min="500" max="30000" step="250" value="6500" oninput="syncStartup('Fixed', this.value)" />
+          </div>
+
+          <!-- Control 6: Clientes nuevos por mes -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stCustomersInput" class="text-xs font-semibold text-slate-700">Clientes nuevos por mes</label>
+              <div class="flex items-center gap-1">
+                <input id="stCustomersInput" type="number" min="1" max="2000" step="1" value="75" oninput="syncStartup('Customers', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-adex-navy border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+                <span class="text-xs font-medium text-slate-500">unid.</span>
+              </div>
+            </div>
+            <input id="stCustomersRange" type="range" min="1" max="500" step="1" value="75" oninput="syncStartup('Customers', this.value)" />
+          </div>
+
+          <!-- Control 7: Capital inicial disponible (Caja) -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="stCashInput" class="text-xs font-semibold text-slate-700">Capital inicial disponible (Caja)</label>
+              <div class="flex items-center gap-1">
+                <span class="st-curr text-xs font-bold text-slate-400">S/</span>
+                <input id="stCashInput" type="number" min="0" max="500000" step="500" value="25000" oninput="syncStartup('Cash', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="stCashRange" type="range" min="0" max="150000" step="1000" value="25000" oninput="syncStartup('Cash', this.value)" />
+          </div>
+        </div>
+
+        <!-- Columna KPIs Semáforo + Minuta Pitch 90s (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Tarjetas KPI con Semáforos Visuales -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- KPI 1: Margen de Contribución -->
+            <div id="kpiCardMargin" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 transition-colors">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Margen Contribución Unitario</span>
+                <span id="kpiBadgeMargin" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Saludable</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-2">
+                <span id="kpiMarginVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900">S/ 115.00</span>
+                <span id="kpiMarginPct" class="text-sm font-bold text-emerald-600">(63.9%)</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Precio menos costo variable directo por venta.</p>
+            </div>
+
+            <!-- KPI 2: Relación LTV / CAC -->
+            <div id="kpiCardLtv" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 transition-colors">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Relación LTV / CAC</span>
+                <span id="kpiBadgeLtv" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Saludable</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-2">
+                <span id="kpiLtvVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900">5.1x</span>
+                <span id="kpiLtvSub" class="text-xs font-semibold text-slate-500">LTV: S/ 460</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Meta inversionista: &ge; 3.0x (recuperación sostenible).</p>
+            </div>
+
+            <!-- KPI 3: Punto de Equilibrio -->
+            <div id="kpiCardBe" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 transition-colors">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Punto de Equilibrio</span>
+                <span id="kpiBadgeBe" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Alcanzado</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-2">
+                <span id="kpiBeVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900">57 unid.</span>
+                <span id="kpiBeDiff" class="text-xs font-bold text-emerald-600">+18 sobre meta</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Clientes mínimos al mes para cubrir costos fijos.</p>
+            </div>
+
+            <!-- KPI 4: Flujo Neto Mensual & Runway -->
+            <div id="kpiCardRunway" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 transition-colors">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Utilidad Neta &amp; Runway</span>
+                <span id="kpiBadgeRunway" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Rentable</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-2">
+                <span id="kpiNetVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900">+S/ 2,125</span>
+                <span id="kpiRunwayVal" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Caja infinita</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Resultado operativo mensual y meses de supervivencia.</p>
+            </div>
+          </div>
+
+          <!-- Diagnóstico Automático para el Inversionista -->
+          <div id="stDiagnosticBox" class="bg-adex-light border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-adex-navy text-white flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-adex-navy">Lectura rápida del Comité de Inversión</h3>
+              <p id="stDiagnosticText" class="text-sm text-slate-700 mt-1 leading-relaxed">
+                Tu modelo cubre sus gastos fijos mensuales y mantiene una relación LTV/CAC superior a 3x. Prepárate para defender qué pasaría si el CAC se duplica al escalar pauta.
+              </p>
+            </div>
+          </div>
+
+          <!-- Minuta de Decisión para Pitch de 90 segundos -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-adex-navy">Minuta de Decisión para Pitch de 90 Segundos</h3>
+                <p class="text-xs text-slate-500">Registra la palanca que ajustó el equipo tras la prueba de estrés para sustentar en plenaria.</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-adex-greenDark border border-emerald-200 self-start">
+                Entregable en clase
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="stTeamMembers" class="block text-xs font-semibold text-slate-600 mb-1">Equipo / Integrantes</label>
+                <input
+                  id="stTeamMembers"
+                  type="text"
+                  placeholder="Ej. Sala 02 — Ana, Luis, Valeria"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+                />
+              </div>
+              <div>
+                <label for="stLever" class="block text-xs font-semibold text-slate-600 mb-1">Palanca crítica ajustada</label>
+                <select
+                  id="stLever"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+                >
+                  <option value="Incremento de ticket promedio / upselling">Incremento de ticket promedio / upselling</option>
+                  <option value="Optimización de CAC vía canales orgánicos / referidos">Optimización de CAC vía canales orgánicos / referidos</option>
+                  <option value="Aumento de retención (recurrencia mensual)">Aumento de retención (recurrencia mensual)</option>
+                  <option value="Reducción de costo variable con proveedores">Reducción de costo variable con proveedores</option>
+                  <option value="Contención de gastos fijos hasta validar tracción">Contención de gastos fijos hasta validar tracción</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="stPitchAdjustment" class="block text-xs font-semibold text-slate-600 mb-1">
+                Argumento clave para el Pitch de 90s (¿Cómo sobrevive tu modelo ante la contingencia?)
+              </label>
+              <textarea
+                id="stPitchAdjustment"
+                rows="3"
+                placeholder="Ej. Ante una duplicación del CAC, migramos el 40% de adquisición a alianzas B2B y elevamos la retención de 4 a 6 meses con suscripción trimestral, manteniendo LTV/CAC en 3.4x..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onclick="copyStartupSummary()"
+                class="px-4 py-2.5 rounded-xl bg-adex-navy hover:bg-adex-blue text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span>Copiar Minuta para Zoom / Aula Virtual</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="downloadSummary('startup')"
+                class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-adex-greenDark border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Descargar Ficha (.txt)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 2: INTERNACIONALIZACIÓN DE EMPRESAS (COTIZADOR & INCOTERMS) -->
+    <!-- =================================================================== -->
+    <section id="panelIntl" class="hidden space-y-6">
+      <!-- Barra de Contexto Exportador y Shocks de Contingencia -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="inProduct" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                Producto Exportable
+              </label>
+              <input
+                id="inProduct"
+                type="text"
+                value="Cacao Fino de Aroma (Sacos 50kg)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              />
+            </div>
+            <div>
+              <label for="inMarket" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                Mercado / Ciudad Destino
+              </label>
+              <input
+                id="inMarket"
+                type="text"
+                value="Hamburgo, Alemania"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              />
+            </div>
+            <div>
+              <label for="inImporter" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                Importador Objetivo
+              </label>
+              <input
+                id="inImporter"
+                type="text"
+                value="EuroCacao Handels GmbH"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              />
+            </div>
+          </div>
+
+          <div class="shrink-0">
+            <span id="inScenarioBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-adex-navy border border-blue-200">
+              <span class="w-2 h-2 rounded-full bg-adex-blue"></span>
+              Cotización Base Activa
+            </span>
+          </div>
+        </div>
+
+        <!-- Botones de Shock de Contingencia en Vivo -->
+        <div class="pt-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              Shock de Contingencia en Vivo (Dinámica en Mesa Presencial)
+            </span>
+            <span class="text-xs text-slate-400">Evalúa el impacto inmediato en márgenes e Incoterms</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              onclick="applyIntlShock('freight30')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>🚢 Flete marítimo +30%</span>
+            </button>
+            <button
+              type="button"
+              onclick="applyIntlShock('discount8')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>🤝 Importador exige -8% en CIF</span>
+            </button>
+            <button
+              type="button"
+              onclick="applyIntlShock('origin800')"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>🛃 Sobrecosto origen +$800</span>
+            </button>
+            <button
+              type="button"
+              onclick="resetIntlBase()"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>↺ Restaurar escenario base</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid Principal Internacionalización -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Columna Controles de Costos Exportación (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-adex-navy">Estructura de Costos de Embarque</h2>
+            <button
+              type="button"
+              onclick="saveIntlBase()"
+              class="text-xs font-semibold text-adex-blue hover:text-adex-navy underline cursor-pointer"
+            >
+              Fijar como base
+            </button>
+          </div>
+
+          <!-- 1. Cantidad a exportar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inQtyInput" class="text-xs font-semibold text-slate-700">Cantidad por embarque (unidades)</label>
+              <div class="flex items-center gap-1">
+                <input id="inQtyInput" type="number" min="10" max="50000" step="10" value="400" oninput="syncIntl('Qty', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-adex-navy border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+                <span class="text-xs font-medium text-slate-500">unid.</span>
+              </div>
+            </div>
+            <input id="inQtyRange" type="range" min="50" max="5000" step="50" value="400" oninput="syncIntl('Qty', this.value)" />
+          </div>
+
+          <!-- 2. Costo unitario producción + envase -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inUnitCostInput" class="text-xs font-semibold text-slate-700">Costo unitario prod. + envase/embalaje</label>
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-400">USD</span>
+                <input id="inUnitCostInput" type="number" min="1" max="5000" step="0.5" value="85" oninput="syncIntl('UnitCost', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="inUnitCostRange" type="range" min="5" max="500" step="5" value="85" oninput="syncIntl('UnitCost', this.value)" />
+          </div>
+
+          <!-- 3. Margen de ganancia deseado (%) -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inMarginInput" class="text-xs font-semibold text-slate-700">Margen de ganancia objetivo (%)</label>
+              <div class="flex items-center gap-1">
+                <input id="inMarginInput" type="number" min="0" max="150" step="1" value="25" oninput="syncIntl('Margin', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-adex-greenDark border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+                <span class="text-xs font-bold text-slate-500">%</span>
+              </div>
+            </div>
+            <input id="inMarginRange" type="range" min="5" max="80" step="1" value="25" oninput="syncIntl('Margin', this.value)" />
+          </div>
+
+          <!-- 4. Logística interna y gastos portuarios origen -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inOriginInput" class="text-xs font-semibold text-slate-700">Logística interna + aduana/puerto origen</label>
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-400">USD</span>
+                <input id="inOriginInput" type="number" min="0" max="50000" step="50" value="1450" oninput="syncIntl('Origin', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="inOriginRange" type="range" min="200" max="8000" step="50" value="1450" oninput="syncIntl('Origin', this.value)" />
+          </div>
+
+          <!-- 5. Flete internacional -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inFreightInput" class="text-xs font-semibold text-slate-700">Flete internacional (marítimo/aéreo)</label>
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-400">USD</span>
+                <input id="inFreightInput" type="number" min="0" max="50000" step="50" value="2800" oninput="syncIntl('Freight', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="inFreightRange" type="range" min="300" max="15000" step="100" value="2800" oninput="syncIntl('Freight', this.value)" />
+          </div>
+
+          <!-- 6. Seguro internacional (%) -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inInsuranceInput" class="text-xs font-semibold text-slate-700">Seguro internacional (% sobre CFR)</label>
+              <div class="flex items-center gap-1">
+                <input id="inInsuranceInput" type="number" min="0" max="15" step="0.1" value="1.2" oninput="syncIntl('Insurance', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+                <span class="text-xs font-bold text-slate-500">%</span>
+              </div>
+            </div>
+            <input id="inInsuranceRange" type="range" min="0.2" max="5" step="0.1" value="1.2" oninput="syncIntl('Insurance', this.value)" />
+          </div>
+
+          <!-- 7. Aranceles y gastos destino (DDP) -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="inDestInput" class="text-xs font-semibold text-slate-700">Aranceles + desaduanaje destino (DDP)</label>
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-400">USD</span>
+                <input id="inDestInput" type="number" min="0" max="100000" step="100" value="3200" oninput="syncIntl('Dest', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              </div>
+            </div>
+            <input id="inDestRange" type="range" min="0" max="15000" step="100" value="3200" oninput="syncIntl('Dest', this.value)" />
+          </div>
+        </div>
+
+        <!-- Columna Resultados Incoterms + Check-list Negociación (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Tarjetas Dinámicas de 4 Incoterms 2020 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- EXW -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 hover:border-adex-blue transition">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-800">EXW · En Fábrica</span>
+                <span class="text-[11px] font-semibold text-slate-400">Riesgo mínimo exportador</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                  <span id="exwTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$42,500</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                  <span id="exwUnit" class="text-base font-bold text-adex-navy">$106.25</span>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Utilidad Neta: <strong id="exwProfit" class="text-emerald-700">$8,500</strong></span>
+                <span id="exwMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">20.0% rent.</span>
+              </div>
+            </div>
+
+            <!-- FOB -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-adex-blue/60 hover:border-adex-navy transition">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-adex-light text-adex-navy">FOB · Puerto Origen</span>
+                <span class="text-[11px] font-semibold text-adex-blue">Estándar PYME</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                  <span id="fobTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$43,950</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                  <span id="fobUnit" class="text-base font-bold text-adex-navy">$109.88</span>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Utilidad Neta: <strong id="fobProfit" class="text-emerald-700">$8,500</strong></span>
+                <span id="fobMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">19.3% rent.</span>
+              </div>
+            </div>
+
+            <!-- CIF -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-adex-green/70 hover:border-adex-greenDark transition">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-50 text-adex-greenDark">CIF · Puerto Destino</span>
+                <span id="cifDiscountTag" class="text-[11px] font-semibold text-emerald-700">Incluye flete + seguro</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                  <span id="cifTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$47,311</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                  <span id="cifUnit" class="text-base font-bold text-adex-navy">$118.28</span>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Utilidad Neta: <strong id="cifProfit" class="text-emerald-700">$8,500</strong></span>
+                <span id="cifMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">18.0% rent.</span>
+              </div>
+            </div>
+
+            <!-- DDP -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 hover:border-adex-blue transition">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-800">DDP · Almacén Destino</span>
+                <span class="text-[11px] font-semibold text-slate-400">Máxima responsabilidad</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                  <span id="ddpTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$50,511</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                  <span id="ddpUnit" class="text-base font-bold text-adex-navy">$126.28</span>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Utilidad Neta: <strong id="ddpProfit" class="text-emerald-700">$8,500</strong></span>
+                <span id="ddpMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">16.8% rent.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla Comparativa Consolidada -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-adex-navy">Matriz Comparativa de Cotización (Incoterms 2020)</h3>
+              <span class="text-[11px] text-slate-500">Valores en USD</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 bg-white">
+                    <th class="py-2.5 px-4 font-semibold">Incoterm</th>
+                    <th class="py-2.5 px-4 font-semibold text-right">Costo Total</th>
+                    <th class="py-2.5 px-4 font-semibold text-right">Cotización Total</th>
+                    <th class="py-2.5 px-4 font-semibold text-right">Unitario</th>
+                    <th class="py-2.5 px-4 font-semibold text-right">Margen Neto</th>
+                  </tr>
+                </thead>
+                <tbody id="incotermTableBody" class="divide-y divide-slate-100">
+                  <!-- Rellenado por JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Check-list Rápido de Negociación y Plan a 60 días -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-adex-navy">Check-list de Negociación y Contingencia (Plan 60 Días)</h3>
+                <p class="text-xs text-slate-500">Define las condiciones finales para presentar al importador y auditar con la mesa vecina.</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-adex-navy border border-blue-200 self-start">
+                Acta de Mesa
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="inChosenIncoterm" class="block text-xs font-semibold text-slate-600 mb-1">Incoterm Elegido</label>
+                <select
+                  id="inChosenIncoterm"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-adex-navy bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+                >
+                  <option value="EXW">EXW (En Fábrica)</option>
+                  <option value="FOB" selected>FOB (Puerto Callao/Paita)</option>
+                  <option value="CIF">CIF (Puerto Destino)</option>
+                  <option value="DDP">DDP (Almacén Importador)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="inMinMaxVol" class="block text-xs font-semibold text-slate-600 mb-1">Volumen Mín. / Máx. Embarque</label>
+                <input
+                  id="inMinMaxVol"
+                  type="text"
+                  placeholder="Ej. Mín. 300 / Máx. 800 sacos"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+                />
+              </div>
+
+              <div>
+                <label for="inPaymentTerm" class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pago Acordada</label>
+                <select
+                  id="inPaymentTerm"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+                >
+                  <option value="50% adelanto / 50% contra BL">50% adelanto / 50% contra BL</option>
+                  <option value="Carta de Crédito Irrevocable (L/C)">Carta de Crédito Irrevocable (L/C)</option>
+                  <option value="30% orden / 70% previo embarque">30% orden / 70% previo embarque</option>
+                  <option value="Cobranza Documentaria (D/P)">Cobranza Documentaria (D/P)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="inContingencyPlan" class="block text-xs font-semibold text-slate-600 mb-1">
+                Acción de Contingencia a 60 días (Respuesta ante alza de flete, aduana o contraoferta)
+              </label>
+              <textarea
+                id="inContingencyPlan"
+                rows="3"
+                placeholder="Ej. Si el flete sube >20%, cerramos cotización en FOB Callao trasladando el riesgo marítimo al importador, o consolidamos carga LCL a 600 unidades para diluir gastos portuarios en origen..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onclick="copyIntlSummary()"
+                class="px-4 py-2.5 rounded-xl bg-adex-navy hover:bg-adex-blue text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span>Copiar Cotización y Check-list</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="downloadSummary('intl')"
+                class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-adex-greenDark border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Descargar Propuesta (.txt)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer institucional -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        <strong class="text-adex-navy">ADEX Instituto</strong> · Recurso Didáctico de Aula Invertida y Andragogía (2026-III)
+      </p>
+      <p>Sesión 13: Startup y Nuevos Negocios / Internacionalización de la Empresa</p>
+    </div>
+  </footer>
+
+  <!-- Lógica de la Aplicación -->
+  <script>
+    // =========================================================================
+    // ESTADO INICIAL Y ESCENARIOS BASE
+    // =========================================================================
+    let startupBase = {
+      Price: 180,
+      VarCost: 65,
+      Cac: 90,
+      Retention: 4,
+      Fixed: 6500,
+      Customers: 75,
+      Cash: 25000
+    };
+
+    let intlBase = {
+      Qty: 400,
+      UnitCost: 85,
+      Margin: 25,
+      Origin: 1450,
+      Freight: 2800,
+      Insurance: 1.2,
+      Dest: 3200
+    };
+
+    // Descuento forzado en CIF por shock de negociación (0 = sin descuento)
+    let cifForcedDiscountPct = 0;
+
+    // =========================================================================
+    // NAVEGACIÓN ENTRE PESTAÑAS Y GUÍA DOCENTE
+    // =========================================================================
+    function switchTab(tab) {
+      const panelStartup = document.getElementById('panelStartup');
+      const panelIntl = document.getElementById('panelIntl');
+      const tabStartup = document.getElementById('tabStartup');
+      const tabIntl = document.getElementById('tabIntl');
+
+      if (tab === 'startup') {
+        panelStartup.classList.remove('hidden');
+        panelIntl.classList.add('hidden');
+        tabStartup.className = 'tab-active flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer';
+        tabIntl.className = 'tab-inactive flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer';
+        tabStartup.setAttribute('aria-selected', 'true');
+        tabIntl.setAttribute('aria-selected', 'false');
+      } else {
+        panelIntl.classList.remove('hidden');
+        panelStartup.classList.add('hidden');
+        tabIntl.className = 'tab-active flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer';
+        tabStartup.className = 'tab-inactive flex items-center justify-between p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer';
+        tabIntl.setAttribute('aria-selected', 'true');
+        tabStartup.setAttribute('aria-selected', 'false');
+      }
+    }
+
+    function toggleTeacherGuide() {
+      const panel = document.getElementById('teacherGuidePanel');
+      const chevron = document.getElementById('guideChevron');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        chevron.classList.add('rotate-180');
+      } else {
+        panel.classList.add('hidden');
+        chevron.classList.remove('rotate-180');
+      }
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: STARTUP Y NUEVOS NEGOCIOS (LÓGICA Y CÁLCULOS)
+    // =========================================================================
+    function syncStartup(field, rawValue) {
+      const val = Math.max(0, parseFloat(rawValue) || 0);
+      const inputEl = document.getElementById('st' + field + 'Input');
+      const rangeEl = document.getElementById('st' + field + 'Range');
+
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = val;
+      if (rangeEl) rangeEl.value = Math.min(parseFloat(rangeEl.max), val);
+
+      updateStartupCalc();
+    }
+
+    function setStartupBadge(label, type) {
+      const badge = document.getElementById('stScenarioBadge');
+      if (type === 'base') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-adex-navy border border-blue-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-adex-blue"></span> ${label}`;
+      } else {
+        badge.className = 'shock-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600"></span> ${label}`;
+      }
+    }
+
+    function saveStartupBase() {
+      startupBase = {
+        Price: parseFloat(document.getElementById('stPriceInput').value) || 0,
+        VarCost: parseFloat(document.getElementById('stVarCostInput').value) || 0,
+        Cac: parseFloat(document.getElementById('stCacInput').value) || 0,
+        Retention: parseFloat(document.getElementById('stRetentionInput').value) || 1,
+        Fixed: parseFloat(document.getElementById('stFixedInput').value) || 0,
+        Customers: parseFloat(document.getElementById('stCustomersInput').value) || 1,
+        Cash: parseFloat(document.getElementById('stCashInput').value) || 0
+      };
+      setStartupBadge('Escenario Base Actualizado', 'base');
+      showToast('Valores guardados como nuevo escenario base.');
+    }
+
+    function resetStartupBase() {
+      Object.keys(startupBase).forEach((key) => {
+        document.getElementById('st' + key + 'Input').value = startupBase[key];
+        const range = document.getElementById('st' + key + 'Range');
+        range.value = Math.min(parseFloat(range.max), startupBase[key]);
+      });
+      setStartupBadge('Escenario Base Activo', 'base');
+      updateStartupCalc();
+      showToast('Escenario base restaurado.');
+    }
+
+    function applyStartupShock(type) {
+      // Parte desde la base para aplicar un shock limpio y predecible
+      resetStartupBase();
+
+      if (type === 'cac2x') {
+        const newCac = Math.round(startupBase.Cac * 2);
+        document.getElementById('stCacInput').value = newCac;
+        syncStartup('Cac', newCac);
+        setStartupBadge('SHOCK ACTIVO: CAC Duplicado (x2)', 'shock');
+        showToast('Escenario ácido aplicado: CAC x2 por saturación de pauta.');
+      } else if (type === 'cost25') {
+        const newCost = Math.round(startupBase.VarCost * 1.25 * 10) / 10;
+        document.getElementById('stVarCostInput').value = newCost;
+        syncStartup('VarCost', newCost);
+        setStartupBadge('SHOCK ACTIVO: Insumos +25%', 'shock');
+        showToast('Escenario ácido aplicado: Costo variable +25%.');
+      } else if (type === 'conv30') {
+        const newCust = Math.max(1, Math.round(startupBase.Customers * 0.7));
+        document.getElementById('stCustomersInput').value = newCust;
+        syncStartup('Customers', newCust);
+        setStartupBadge('SHOCK ACTIVO: Conversión -30%', 'shock');
+        showToast('Escenario ácido aplicado: Caída de 30% en clientes nuevos.');
+      }
+    }
+
+    function applySemaphore(cardId, badgeId, status, badgeText) {
+      const card = document.getElementById(cardId);
+      const badge = document.getElementById(badgeId);
+
+      if (status === 'green') {
+        card.className = 'bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 transition-colors';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      } else if (status === 'amber') {
+        card.className = 'bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-300 transition-colors';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      } else {
+        card.className = 'bg-white rounded-2xl p-4 shadow-sm border-2 border-rose-300 transition-colors';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+      }
+      badge.textContent = badgeText;
+    }
+
+    function updateStartupCalc() {
+      const curr = document.getElementById('stCurrency').value;
+      document.querySelectorAll('.st-curr').forEach(el => el.textContent = curr);
+
+      const price = parseFloat(document.getElementById('stPriceInput').value) || 0;
+      const varCost = parseFloat(document.getElementById('stVarCostInput').value) || 0;
+      const cac = parseFloat(document.getElementById('stCacInput').value) || 0;
+      const retention = Math.max(1, parseFloat(document.getElementById('stRetentionInput').value) || 1);
+      const fixed = parseFloat(document.getElementById('stFixedInput').value) || 0;
+      const customers = parseFloat(document.getElementById('stCustomersInput').value) || 0;
+      const cash = parseFloat(document.getElementById('stCashInput').value) || 0;
+
+      // 1. Margen de Contribución Unitario
+      const unitMargin = price - varCost;
+      const marginPct = price > 0 ? (unitMargin / price) * 100 : 0;
+
+      document.getElementById('kpiMarginVal').textContent = `${curr} ${formatNum(unitMargin)}`;
+      document.getElementById('kpiMarginPct').textContent = `(${marginPct.toFixed(1)}%)`;
+
+      if (unitMargin <= 0) {
+        applySemaphore('kpiCardMargin', 'kpiBadgeMargin', 'red', 'Crítico (Pérdida)');
+      } else if (marginPct < 30) {
+        applySemaphore('kpiCardMargin', 'kpiBadgeMargin', 'amber', 'Margen Estrecho');
+      } else {
+        applySemaphore('kpiCardMargin', 'kpiBadgeMargin', 'green', 'Saludable');
+      }
+
+      // 2. LTV y relación LTV/CAC
+      const ltv = Math.max(0, unitMargin * retention);
+      const ltvCac = cac > 0 ? ltv / cac : (ltv > 0 ? 99 : 0);
+
+      document.getElementById('kpiLtvVal').textContent = cac > 0 ? `${ltvCac.toFixed(1)}x` : '∞';
+      document.getElementById('kpiLtvSub').textContent = `LTV: ${curr} ${formatNum(ltv)}`;
+
+      if (ltvCac < 1.5) {
+        applySemaphore('kpiCardLtv', 'kpiBadgeLtv', 'red', 'Crítico (< 1.5x)');
+      } else if (ltvCac < 3) {
+        applySemaphore('kpiCardLtv', 'kpiBadgeLtv', 'amber', 'Riesgo (< 3.0x)');
+      } else {
+        applySemaphore('kpiCardLtv', 'kpiBadgeLtv', 'green', 'Saludable (≥ 3x)');
+      }
+
+      // 3. Punto de Equilibrio (Considerando margen operativo neto por cliente o margen de contribución)
+      const beUnits = unitMargin > 0 ? Math.ceil(fixed / unitMargin) : Infinity;
+      const beDiff = isFinite(beUnits) ? customers - beUnits : -customers;
+
+      if (!isFinite(beUnits)) {
+        document.getElementById('kpiBeVal').textContent = 'Inviable';
+        document.getElementById('kpiBeDiff').textContent = 'Margen ≤ 0';
+        document.getElementById('kpiBeDiff').className = 'text-xs font-bold text-rose-600';
+        applySemaphore('kpiCardBe', 'kpiBadgeBe', 'red', 'Inalcanzable');
+      } else {
+        document.getElementById('kpiBeVal').textContent = `${beUnits} unid.`;
+        if (beDiff >= 0) {
+          document.getElementById('kpiBeDiff').textContent = `+${beDiff} sobre meta`;
+          document.getElementById('kpiBeDiff').className = 'text-xs font-bold text-emerald-600';
+          applySemaphore('kpiCardBe', 'kpiBadgeBe', 'green', 'Superado');
+        } else {
+          document.getElementById('kpiBeDiff').textContent = `Faltan ${Math.abs(beDiff)} unid.`;
+          document.getElementById('kpiBeDiff').className = 'text-xs font-bold text-amber-600';
+          applySemaphore('kpiCardBe', 'kpiBadgeBe', customers >= beUnits * 0.7 ? 'amber' : 'red', 'Bajo Equilibrio');
+        }
+      }
+
+      // 4. Utilidad / Flujo Neto Mensual y Runway
+      const grossContribution = unitMargin * customers;
+      const totalCacSpend = cac * customers;
+      const netFlow = grossContribution - totalCacSpend - fixed;
+
+      const sign = netFlow >= 0 ? '+' : '-';
+      document.getElementById('kpiNetVal').textContent = `${sign}${curr} ${formatNum(Math.abs(netFlow))}`;
+
+      const runwayEl = document.getElementById('kpiRunwayVal');
+      if (netFlow >= 0) {
+        runwayEl.textContent = 'Caja autosostenible';
+        runwayEl.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md';
+        applySemaphore('kpiCardRunway', 'kpiBadgeRunway', 'green', 'Rentable');
+      } else {
+        const burnRate = Math.abs(netFlow);
+        const months = burnRate > 0 ? cash / burnRate : 0;
+        runwayEl.textContent = `Runway: ${months.toFixed(1)} meses`;
+        if (months >= 6) {
+          runwayEl.className = 'text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md';
+          applySemaphore('kpiCardRunway', 'kpiBadgeRunway', 'amber', 'Quema Controlada');
+        } else {
+          runwayEl.className = 'text-xs font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-md';
+          applySemaphore('kpiCardRunway', 'kpiBadgeRunway', 'red', 'Alerta de Caja');
+        }
+      }
+
+      // Diagnóstico narrativo para el pitch
+      const diagText = document.getElementById('stDiagnosticText');
+      if (unitMargin <= 0) {
+        diagText.textContent = 'Alerta roja: pierdes dinero por cada unidad vendida. Antes de buscar inversión, ajusta el precio o reduce el costo variable directo.';
+      } else if (ltvCac < 2) {
+        diagText.textContent = `Tu costo de adquisición (${curr} ${formatNum(cac)}) consume casi todo el valor del cliente (${ltvCac.toFixed(1)}x). Un inversionista cuestionará la escalabilidad comercial.`;
+      } else if (netFlow < 0) {
+        const months = (cash / Math.abs(netFlow)).toFixed(1);
+        diagText.textContent = `Unit economics positivos (${ltvCac.toFixed(1)}x), pero aún operas con flujo negativo (${sign}${curr} ${formatNum(Math.abs(netFlow))}/mes). Tienes ${months} meses de caja para alcanzar el punto de equilibrio.`;
+      } else {
+        diagText.textContent = `Modelo sólido: superas el punto de equilibrio con flujo positivo (${sign}${curr} ${formatNum(netFlow)}/mes) y LTV/CAC de ${ltvCac.toFixed(1)}x. Ideal para defender escalamiento en 90 segundos.`;
+      }
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: INTERNACIONALIZACIÓN DE EMPRESAS (INCOTERMS 2020)
+    // =========================================================================
+    function syncIntl(field, rawValue) {
+      const val = Math.max(0, parseFloat(rawValue) || 0);
+      const inputEl = document.getElementById('in' + field + 'Input');
+      const rangeEl = document.getElementById('in' + field + 'Range');
+
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = val;
+      if (rangeEl) rangeEl.value = Math.min(parseFloat(rangeEl.max), val);
+
+      updateIntlCalc();
+    }
+
+    function setIntlBadge(label, type) {
+      const badge = document.getElementById('inScenarioBadge');
+      if (type === 'base') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-adex-navy border border-blue-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-adex-blue"></span> ${label}`;
+      } else {
+        badge.className = 'shock-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600"></span> ${label}`;
+      }
+    }
+
+    function saveIntlBase() {
+      intlBase = {
+        Qty: parseFloat(document.getElementById('inQtyInput').value) || 1,
+        UnitCost: parseFloat(document.getElementById('inUnitCostInput').value) || 0,
+        Margin: parseFloat(document.getElementById('inMarginInput').value) || 0,
+        Origin: parseFloat(document.getElementById('inOriginInput').value) || 0,
+        Freight: parseFloat(document.getElementById('inFreightInput').value) || 0,
+        Insurance: parseFloat(document.getElementById('inInsuranceInput').value) || 0,
+        Dest: parseFloat(document.getElementById('inDestInput').value) || 0
+      };
+      cifForcedDiscountPct = 0;
+      setIntlBadge('Cotización Base Actualizada', 'base');
+      updateIntlCalc();
+      showToast('Estructura de exportación guardada como escenario base.');
+    }
+
+    function resetIntlBase() {
+      cifForcedDiscountPct = 0;
+      Object.keys(intlBase).forEach((key) => {
+        document.getElementById('in' + key + 'Input').value = intlBase[key];
+        const range = document.getElementById('in' + key + 'Range');
+        range.value = Math.min(parseFloat(range.max), intlBase[key]);
+      });
+      setIntlBadge('Cotización Base Activa', 'base');
+      updateIntlCalc();
+      showToast('Cotización base restaurada.');
+    }
+
+    function applyIntlShock(type) {
+      resetIntlBase();
+
+      if (type === 'freight30') {
+        const newFreight = Math.round(intlBase.Freight * 1.3);
+        document.getElementById('inFreightInput').value = newFreight;
+        syncIntl('Freight', newFreight);
+        setIntlBadge('SHOCK ACTIVO: Flete Marítimo +30%', 'shock');
+        showToast('Contingencia aplicada: Flete internacional subió 30%.');
+      } else if (type === 'discount8') {
+        cifForcedDiscountPct = 8;
+        updateIntlCalc();
+        setIntlBadge('SHOCK ACTIVO: Contraoferta -8% en CIF', 'shock');
+        showToast('Contingencia aplicada: Importador exige -8% sobre precio CIF.');
+      } else if (type === 'origin800') {
+        const newOrigin = Math.round(intlBase.Origin + 800);
+        document.getElementById('inOriginInput').value = newOrigin;
+        syncIntl('Origin', newOrigin);
+        setIntlBadge('SHOCK ACTIVO: Sobrecosto Origen +$800', 'shock');
+        showToast('Contingencia aplicada: +$800 en gastos aduaneros/portuarios.');
+      }
+    }
+
+    function updateIntlCalc() {
+      const qty = Math.max(1, parseFloat(document.getElementById('inQtyInput').value) || 1);
+      const unitCost = parseFloat(document.getElementById('inUnitCostInput').value) || 0;
+      const marginPct = parseFloat(document.getElementById('inMarginInput').value) || 0;
+      const originCost = parseFloat(document.getElementById('inOriginInput').value) || 0;
+      const freightCost = parseFloat(document.getElementById('inFreightInput').value) || 0;
+      const insPct = parseFloat(document.getElementById('inInsuranceInput').value) || 0;
+      const destCost = parseFloat(document.getElementById('inDestInput').value) || 0;
+
+      // Costo base de mercancía y utilidad objetivo
+      const goodsCost = qty * unitCost;
+      const targetProfit = goodsCost * (marginPct / 100);
+
+      // 1. EXW (En fábrica)
+      const exwCost = goodsCost;
+      const exwPrice = exwCost + targetProfit;
+      const exwProfit = exwPrice - exwCost;
+      const exwRent = exwPrice > 0 ? (exwProfit / exwPrice) * 100 : 0;
+
+      // 2. FOB (Franco a bordo puerto origen)
+      const fobCost = exwCost + originCost;
+      const fobPrice = exwPrice + originCost;
+      const fobProfit = fobPrice - fobCost;
+      const fobRent = fobPrice > 0 ? (fobProfit / fobPrice) * 100 : 0;
+
+      // 3. CIF (Costo, seguro y flete puerto destino)
+      const cfrPrice = fobPrice + freightCost;
+      const insuranceVal = cfrPrice * (insPct / 100);
+      const cifCost = fobCost + freightCost + insuranceVal;
+      const cifRawPrice = cfrPrice + insuranceVal;
+      const cifPrice = cifRawPrice * (1 - cifForcedDiscountPct / 100);
+      const cifProfit = cifPrice - cifCost;
+      const cifRent = cifPrice > 0 ? (cifProfit / cifPrice) * 100 : 0;
+
+      // 4. DDP (Entregada derechos pagados en almacén destino)
+      const ddpCost = cifCost + destCost;
+      const ddpPrice = cifPrice + destCost;
+      const ddpProfit = ddpPrice - ddpCost;
+      const ddpRent = ddpPrice > 0 ? (ddpProfit / ddpPrice) * 100 : 0;
+
+      // Actualizar tarjetas
+      renderIncotermCard('exw', exwPrice, exwPrice / qty, exwProfit, exwRent);
+      renderIncotermCard('fob', fobPrice, fobPrice / qty, fobProfit, fobRent);
+      renderIncotermCard('cif', cifPrice, cifPrice / qty, cifProfit, cifRent);
+      renderIncotermCard('ddp', ddpPrice, ddpPrice / qty, ddpProfit, ddpRent);
+
+      const cifTag = document.getElementById('cifDiscountTag');
+      if (cifForcedDiscountPct > 0) {
+        cifTag.textContent = `Con descuento -${cifForcedDiscountPct}% aplicado`;
+        cifTag.className = 'text-[11px] font-bold text-rose-600';
+      } else {
+        cifTag.textContent = 'Incluye flete + seguro';
+        cifTag.className = 'text-[11px] font-semibold text-emerald-700';
+      }
+
+      // Actualizar tabla comparativa
+      const rows = [
+        { code: 'EXW', desc: 'En Fábrica / Planta', cost: exwCost, price: exwPrice, unit: exwPrice / qty, profit: exwProfit, rent: exwRent },
+        { code: 'FOB', desc: 'Franco a Bordo (Origen)', cost: fobCost, price: fobPrice, unit: fobPrice / qty, profit: fobProfit, rent: fobRent },
+        { code: 'CIF', desc: 'Costo, Seguro y Flete', cost: cifCost, price: cifPrice, unit: cifPrice / qty, profit: cifProfit, rent: cifRent },
+        { code: 'DDP', desc: 'Derechos Pagados (Destino)', cost: ddpCost, price: ddpPrice, unit: ddpPrice / qty, profit: ddpProfit, rent: ddpRent }
+      ];
+
+      const tbody = document.getElementById('incotermTableBody');
+      tbody.innerHTML = rows.map(r => {
+        const profitColor = r.profit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-4">
+              <span class="font-bold text-adex-navy">${r.code}</span>
+              <span class="text-xs text-slate-500 block sm:inline sm:ml-1.5">${r.desc}</span>
+            </td>
+            <td class="py-2.5 px-4 text-right text-slate-600 font-medium">$${formatNum(r.cost)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">$${formatNum(r.price)}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-adex-blue">$${r.unit.toFixed(2)}</td>
+            <td class="py-2.5 px-4 text-right font-bold ${profitColor}">$${formatNum(r.profit)} (${r.rent.toFixed(1)}%)</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderIncotermCard(prefix, total, unit, profit, rentPct) {
+      document.getElementById(prefix + 'Total').textContent = `$${formatNum(total)}`;
+      document.getElementById(prefix + 'Unit').textContent = `$${unit.toFixed(2)}`;
+
+      const profitEl = document.getElementById(prefix + 'Profit');
+      const badgeEl = document.getElementById(prefix + 'MarginBadge');
+
+      profitEl.textContent = `$${formatNum(profit)}`;
+      badgeEl.textContent = `${rentPct.toFixed(1)}% rent.`;
+
+      if (profit < 0) {
+        profitEl.className = 'text-rose-600 font-extrabold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700';
+      } else if (rentPct < 10) {
+        profitEl.className = 'text-amber-700 font-bold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+      } else {
+        profitEl.className = 'text-emerald-700 font-bold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700';
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES DE FORMATO, COPIADO (execCommand) Y DESCARGA
+    // =========================================================================
+    function formatNum(num) {
+      return Math.round(num).toLocaleString('en-US');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3200);
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen copiado al portapapeles. Listo para pegar.');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente; usa el botón Descargar.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function buildStartupReport() {
+      const name = document.getElementById('stName').value || 'Startup sin nombre';
+      const members = document.getElementById('stTeamMembers').value || 'No especificado';
+      const curr = document.getElementById('stCurrency').value;
+      const scenario = document.getElementById('stScenarioBadge').innerText.trim();
+      const margin = document.getElementById('kpiMarginVal').textContent + ' ' + document.getElementById('kpiMarginPct').textContent;
+      const ltv = document.getElementById('kpiLtvVal').textContent + ' (' + document.getElementById('kpiLtvSub').textContent + ')';
+      const be = document.getElementById('kpiBeVal').textContent + ' (' + document.getElementById('kpiBeDiff').textContent + ')';
+      const net = document.getElementById('kpiNetVal').textContent + ' | ' + document.getElementById('kpiRunwayVal').textContent;
+      const lever = document.getElementById('stLever').value;
+      const pitch = document.getElementById('stPitchAdjustment').value || '(Sin argumento redactado aún)';
+
+      return [
+        '====================================================',
+        'ADEX INSTITUTO — MINUTA DE DECISIÓN (SESIÓN 13)',
+        'Curso: Startup y Nuevos Negocios (Unit Economics & Pitch)',
+        '====================================================',
+        `Proyecto / Startup: ${name}`,
+        `Equipo: ${members}`,
+        `Escenario evaluado: ${scenario}`,
+        `Moneda: ${curr}`,
+        '',
+        '--- INDICADORES CLAVE SIMULADOS ---',
+        `• Margen de Contribución: ${margin}`,
+        `• Relación LTV / CAC: ${ltv}`,
+        `• Punto de Equilibrio: ${be}`,
+        `• Utilidad Neta y Runway: ${net}`,
+        '',
+        '--- DECISIÓN PARA PITCH DE 90 SEGUNDOS ---',
+        `• Palanca crítica ajustada: ${lever}`,
+        `• Argumento estratégico: ${pitch}`,
+        '===================================================='
+      ].join('\n');
+    }
+
+    function buildIntlReport() {
+      const prod = document.getElementById('inProduct').value || 'Producto no especificado';
+      const market = document.getElementById('inMarket').value || 'Mercado no especificado';
+      const importer = document.getElementById('inImporter').value || 'Importador no especificado';
+      const qty = document.getElementById('inQtyInput').value;
+      const scenario = document.getElementById('inScenarioBadge').innerText.trim();
+      const chosen = document.getElementById('inChosenIncoterm').value;
+      const vol = document.getElementById('inMinMaxVol').value || 'No especificado';
+      const payment = document.getElementById('inPaymentTerm').value;
+      const contingency = document.getElementById('inContingencyPlan').value || '(Sin plan de contingencia redactado aún)';
+
+      return [
+        '====================================================',
+        'ADEX INSTITUTO — COTIZACIÓN Y CHECK-LIST (SESIÓN 13)',
+        'Curso: Internacionalización de la Empresa',
+        '====================================================',
+        `Producto: ${prod}`,
+        `Mercado / Ciudad Destino: ${market}`,
+        `Importador Objetivo: ${importer}`,
+        `Volumen Simulado: ${qty} unidades | ${scenario}`,
+        '',
+        '--- MATRIZ DE COTIZACIÓN INCOTERMS 2020 (USD) ---',
+        `• EXW: ${document.getElementById('exwTotal').textContent} (Unit: ${document.getElementById('exwUnit').textContent}) | Utilidad: ${document.getElementById('exwProfit').textContent}`,
+        `• FOB: ${document.getElementById('fobTotal').textContent} (Unit: ${document.getElementById('fobUnit').textContent}) | Utilidad: ${document.getElementById('fobProfit').textContent}`,
+        `• CIF: ${document.getElementById('cifTotal').textContent} (Unit: ${document.getElementById('cifUnit').textContent}) | Utilidad: ${document.getElementById('cifProfit').textContent}`,
+        `• DDP: ${document.getElementById('ddpTotal').textContent} (Unit: ${document.getElementById('ddpUnit').textContent}) | Utilidad: ${document.getElementById('ddpProfit').textContent}`,
+        '',
+        '--- CHECK-LIST DE NEGOCIACIÓN Y PLAN A 60 DÍAS ---',
+        `• Incoterm elegido: ${chosen}`,
+        `• Rango de volumen ofertado: ${vol}`,
+        `• Condición de pago: ${payment}`,
+        `• Acción de contingencia: ${contingency}`,
+        '===================================================='
+      ].join('\n');
+    }
+
+    function copyStartupSummary() {
+      copyTextFallback(buildStartupReport());
+    }
+
+    function copyIntlSummary() {
+      copyTextFallback(buildIntlReport());
+    }
+
+    function downloadSummary(course) {
+      const content = course === 'startup' ? buildStartupReport() : buildIntlReport();
+      const filename = course === 'startup'
+        ? 'ADEX_Minuta_Startup_Sesion13.txt'
+        : 'ADEX_Cotizacion_Internacionalizacion_Sesion13.txt';
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Archivo ${filename} descargado.`);
+    }
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStartupCalc();
+      updateIntlCalc();
+    });
+  </script>
+</body>
+</html>
